@@ -554,7 +554,7 @@ const FIREBASE_CONFIG = {
 };
 */
 const AGENDA_ID = 'chloe'; // nom du document partagé dans Firestore
-const APP_VERSION = '3.4.2'; // à augmenter à chaque mise à jour
+const APP_VERSION = '3.5.0'; // à augmenter à chaque mise à jour
 // Une séance = 15 min : la répartition colle exactement au temps réglé pour chaque soir (doit être défini avant le chargement des données)
 const BLOCK=15;
 
@@ -652,7 +652,10 @@ let dbRef=null,saving=false,pending=false,saveTimer=null,sync='local';
 function commit(){S.updatedAt=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   if(dbRef){clearTimeout(saveTimer);saveTimer=setTimeout(flush,700)}}
 async function flush(){if(!dbRef)return;if(saving){pending=true;return}saving=true;
-  try{await Promise.race([dbRef.set(JSON.parse(JSON.stringify(S))),new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),20000))]);sync='cloud';lastSaved=S.updatedAt}
+  try{const sent=JSON.parse(JSON.stringify(S));const to=new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),20000));
+    if(dbRef.save){const res=await Promise.race([dbRef.save(sent),to]);afterSave(sent,res)}
+    else{await Promise.race([dbRef.set(sent),to]);lastSaved=S.updatedAt}
+    sync='cloud'}
   catch(e){if(e&&(e.code==='invalid_argument'||e.code==='permission-denied')){sync='readonly';dbRef=null}else if(e&&e.code==='quota_exceeded'){sync='full'}else sync='error'}
   saving=false;renderStatus();if(pending){pending=false;flush()}}
 // Les données vivent dans la base de l'artifact (doc « agenda/principal ») : elles survivent à chaque mise à jour de l'app.
@@ -702,33 +705,72 @@ async function signInGoogle(){
   try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())}
   catch(x){ui.auth={step:'email',err:x.code==='auth/popup-closed-by-user'?'Connexion annulée. Réessaie quand tu veux.':'Connexion impossible ('+(x.code||'erreur')+'). Réessaie dans un moment.'};render()}}
 function signOut(){firebase.auth().signOut();dbRef=null;sync='local';ui.auth={step:'email'};render()}
+/* ---------- synchronisation entre les téléphones ----------
+   « base » = la dernière version connue du serveur, gardée sur l'appareil.
+   Quand le serveur et l'appareil ont tous deux changé depuis la base, on fusionne élément par élément
+   (un travail, une activité, une carte…) : ce que l'autre téléphone a changé est gardé, ce que celui-ci a changé aussi.
+   On ne compare plus les heures des téléphones, et une vieille copie ne peut plus écraser le serveur. */
+let base=null;try{const bb=JSON.parse(localStorage.getItem(LS+'-base')||'null');if(bb&&bb.items)base=normalize(bb)}catch(e){}
+function setBase(x){base=normalize(JSON.parse(JSON.stringify(x)));try{localStorage.setItem(LS+'-base',JSON.stringify(base))}catch(e){}}
+const stableStr=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+const syncEq=(a,b)=>stableStr(a)===stableStr(b);
+// pour savoir s'il y a de vraies modifications : on ignore l'heure et le mémo du plan
+const core=o=>{const c=Object.assign({},o||{});delete c.updatedAt;delete c.planDays;return c};
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function pick3(b,l,r){if(syncEq(l,b))return r;if(syncEq(r,b))return l;return l===undefined?r:l}
+function mergeById(b,l,r){const bm={},lm={},rm={};(b||[]).forEach(x=>{if(x&&x.id!=null)bm[x.id]=x});l.forEach(x=>lm[x.id]=x);r.forEach(x=>rm[x.id]=x);
+  const ids=[...new Set([...r.map(x=>x.id),...l.map(x=>x.id)])];const out=[];
+  ids.forEach(id=>{const v=pick3(bm[id],lm[id],rm[id]);if(v!==undefined)out.push(v)});return out}
+function merge3(b,l,r){b=b||{};const out={};
+  new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{if(k==='updatedAt')return;const bv=b[k],lv=l[k],rv=r[k];
+    if(k==='planDays'&&isObj(lv)&&isObj(rv)){const o={};new Set([...Object.keys(lv),...Object.keys(rv)]).forEach(d=>o[d]=[...new Set([...(rv[d]||[]),...(lv[d]||[])])]);out[k]=o;return}
+    if(Array.isArray(lv)&&Array.isArray(rv)&&[...lv,...rv].every(x=>x&&typeof x==='object'&&x.id!=null)){out[k]=mergeById(bv,lv,rv);return}
+    if(isObj(lv)&&isObj(rv)){const bo=isObj(bv)?bv:{};const o={};new Set([...Object.keys(lv),...Object.keys(rv)]).forEach(kk=>{const v=pick3(bo[kk],lv[kk],rv[kk]);if(v!==undefined)o[kk]=v});out[k]=o;return}
+    const v=pick3(bv,lv,rv);if(v!==undefined)out[k]=v});
+  out.updatedAt=Math.max(l.updatedAt||0,r.updatedAt||0);return normalize(out)}
+// Version reçue du serveur : on l'intègre. Renvoie true s'il reste des modifications de cet appareil à envoyer.
+function absorbRemote(r){r=normalize(r);
+  if(base&&syncEq(core(r),core(base))&&syncEq(core(S),core(base)))return false; // rien de neuf d'un côté ni de l'autre
+  const before=stableStr(core(S));
+  if(!base){S=r}else S=merge3(base,S,r); // premier contact sur cet appareil : le serveur fait foi
+  setBase(r);lastSaved=r.updatedAt||0;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(stableStr(core(S))!==before){if(!ui.sheet)render();else renderStatus()}
+  return !syncEq(core(S),core(r))}
+function afterSave(sent,res){const before=stableStr(core(S));
+  S=syncEq(S,sent)?res:merge3(sent,S,res); // modifié pendant l'envoi ? on garde aussi ces changements
+  setBase(res);lastSaved=res.updatedAt;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(stableStr(core(S))!==before&&!ui.sheet)render()}
 async function connectFirestore(){
-  const doc=firebase.firestore().collection('agendas').doc(AGENDA_ID);
+  const fs=firebase.firestore(),doc=fs.collection('agendas').doc(AGENDA_ID);
   const t=setTimeout(()=>{sync='slow';renderStatus()},10000);
   try{
-    const snap=await doc.get();clearTimeout(t);
-    dbRef={set:d=>doc.set({data:JSON.stringify(d),updatedAt:d.updatedAt||Date.now(),by:fbUser.email||''})};sync='cloud';
-    pullDoc=doc;
-    const r=snap.exists?JSON.parse(snap.data().data||'null'):null;
-    if(r&&r.items&&(r.updatedAt||0)>=(S.updatedAt||0)){S=normalize(r);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}lastSaved=S.updatedAt||0;render()}
-    else if(S.items.length||S.updatedAt){flush()}
+    const snap=await doc.get({source:'server'});clearTimeout(t);
+    // Enregistrement : on relit le serveur dans une transaction et on fusionne si quelqu'un a écrit entre-temps.
+    dbRef={save:sent=>fs.runTransaction(async tx=>{const sn=await tx.get(doc);let r=null;try{r=sn.exists?JSON.parse(sn.data().data||'null'):null}catch(e){}
+      let out=sent;if(r&&r.items){r=normalize(r);if(!base||!syncEq(core(r),core(base)))out=merge3(base||r,sent,r)}
+      out=Object.assign({},out,{updatedAt:Date.now()});
+      tx.set(doc,{data:JSON.stringify(out),updatedAt:out.updatedAt,by:fbUser.email||''});return out})};
+    sync='cloud';pullDoc=doc;
+    let r=null;try{r=snap.exists?JSON.parse(snap.data().data||'null'):null}catch(e){}
+    if(r&&r.items){if(absorbRemote(r))flush()}
+    else if(S.items.length||S.updatedAt)flush();
     doc.onSnapshot(sn=>{if(!sn.exists||saving||sn.metadata.hasPendingWrites)return;let d=null;try{d=JSON.parse(sn.data().data)}catch(e){return}
-      if(d&&d.items&&(d.updatedAt||0)>(S.updatedAt||0)){S=normalize(d);lastSaved=S.updatedAt;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(!ui.sheet)render();else renderStatus()}},()=>{});
+      if(d&&d.items&&absorbRemote(d))flush()},()=>{});
     renderStatus();
   }catch(e){clearTimeout(t);sync=e&&e.code==='permission-denied'?'denied':'error';render()}
 }
-// Relecture depuis le serveur : quand l'app revient au premier plan, et toutes les 2 min tant qu'elle est ouverte.
+// Relecture depuis le serveur : quand l'app revient au premier plan, et toutes les 30 s tant qu'elle est ouverte.
 // Rattrape les modifications faites sur un autre téléphone si l'écoute en direct a été coupée en arrière-plan.
 let pullDoc=null;
 async function pullFromServer(){if(!pullDoc||!fbUser||saving)return;
   try{const snap=await pullDoc.get({source:'server'});if(!snap.exists||saving)return;
     const r=JSON.parse(snap.data().data||'null');
-    if(r&&r.items&&(r.updatedAt||0)>(S.updatedAt||0)){S=normalize(r);lastSaved=S.updatedAt;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(!ui.sheet)render();else renderStatus()}
+    if(r&&r.items&&absorbRemote(r))flush();
   }catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullFromServer()});
 window.addEventListener('pageshow',pullFromServer);
 window.addEventListener('focus',pullFromServer);
-setInterval(()=>{if(document.visibilityState==='visible')pullFromServer()},120000);
+setInterval(()=>{if(document.visibilityState==='visible')pullFromServer()},30000);
 // Mise à jour : si une version plus récente est en ligne, l'app se recharge toute seule (une seule fois par version)
 async function checkNewVersion(){
   try{
@@ -892,7 +934,7 @@ function levelInfo(){const st=S.stars||0;const n=Math.floor(st/PER_LEVEL);return
 // Mémorise, pour chaque jour où l'app est ouverte, les travaux prévus ce jour-là (S.planDays[date] = ids)
 function notePlanDay(P){const t=today();S.planDays=S.planDays||{};const cur=S.planDays[t]||[];
   const next=[...new Set([...cur,...(P.plan[t]||[]).map(e=>ent(e).id)])];
-  if(next.length!==cur.length){S.planDays[t]=next;Object.keys(S.planDays).forEach(k=>{if(k<addDays(t,-400))delete S.planDays[k]});commit()}}
+  if(next.length!==cur.length){S.planDays[t]=next;Object.keys(S.planDays).forEach(k=>{if(k<addDays(t,-400))delete S.planDays[k]});try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}} // simple mémo local : ne compte pas comme une modification
 // Un jour passé est « raté » si un travail prévu ce jour-là n'a pas été coché à cette date
 // Dernier jour passé où ce travail était prévu et non fait (travail en retard)
 function lateDay(id){const t=today();const it=itemById(id);const pd=S.planDays||{};let best=null;
