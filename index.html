@@ -303,8 +303,43 @@ h2{font-size:17px;font-weight:700;line-height:24px}
 #topbar .in{max-width:560px;margin:0 auto;height:60px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #topbar .ttl{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:17px}
 #topbar .logo{width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
-.streak{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:var(--warn-soft);color:var(--ink);font-size:12px;font-weight:800;white-space:nowrap}
-.streak .ms{color:var(--bad);font-size:18px}
+.gearbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--accent);display:grid;place-items:center;box-shadow:var(--shadow);flex:none}
+.gearbtn .ms{font-size:22px}
+/* cartes cadeaux */
+.ghero{background:var(--accent-soft);border-radius:22px;box-shadow:var(--shadow);padding:18px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.gtot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.gtot b{font-family:var(--display);font-size:44px;line-height:48px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.gtot span,.gsum{font-size:14px;font-weight:700;color:var(--mute)}
+.gsum{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800}
+.gbar{height:10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);overflow:hidden}
+.gbar i,.gprog i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.gprog{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.gprog.low i{background:var(--warn)}
+.ghero .btnrow .btn{font-size:15px;padding:10px 12px;white-space:nowrap;flex:1 1 auto}
+.ghero .btn.ghost{background:var(--card);border:0}
+.gcard{width:100%;border:0;text-align:left;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.gcard .gt{display:flex;align-items:center;gap:12px}
+.gcard .gn{flex:1;min-width:0;display:flex;flex-direction:column}
+.gcard .gn b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.gcard .gn span,.gcard .ga span{font-size:12px;font-weight:700;color:var(--mute)}
+.gcard .ga{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.gcard .ga b{font-family:var(--display);font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.slist{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:4px 14px}
+.srow{width:100%;border:0;background:none;color:var(--ink);text-align:left;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .gn{flex:1;min-width:0;display:flex;flex-direction:column}
+.srow .gn b{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.srow .gn span{font-size:12px;font-weight:700;color:var(--mute)}
+.srow .sa{font-size:15px;font-weight:800;color:var(--bad);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gpick{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+.gpick::-webkit-scrollbar{display:none}
+.gpick button{flex:none;width:108px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--shadow);padding:12px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:var(--ink)}
+.gpick button b{font-size:15px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpick button span{font-size:13px;font-weight:800;color:var(--mute);white-space:nowrap}
+.gpick button.on{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.qamts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qamts .dpill{min-height:44px;font-size:15px}
+.inbox .cur{padding-right:12px;font-weight:800;color:var(--mute)}
 /* hero */
 .hero2{background:var(--accent-soft);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
 .hero2 h1{font-size:28px;line-height:34px;margin:0}
@@ -484,7 +519,7 @@ const FIREBASE_CONFIG = {
 };
 */
 const AGENDA_ID = 'chloe'; // nom du document partagé dans Firestore
-const APP_VERSION = '3.1.9'; // à augmenter à chaque mise à jour
+const APP_VERSION = '3.2.0'; // à augmenter à chaque mise à jour
 // Une séance = 15 min : la répartition colle exactement au temps réglé pour chaque soir (doit être défini avant le chargement des données)
 const BLOCK=15;
 
@@ -528,13 +563,14 @@ const SIZE_ICONS=[
 ];
 const DEFAULT_SUBJECTS=['Français','Mathématique','Anglais','Science et techno','Histoire','Culture et citoyenneté','Arts'];
 function defaultState(){return{
-  v:1,updatedAt:0,items:[],history:[],dayOverride:{},events:[],
+  v:1,updatedAt:0,items:[],history:[],dayOverride:{},events:[],gifts:[],spends:[],
   stars:0,settings:{sessionMin:30,pace:1.5,cap:[60,60,60,60,60,30,30],stop:{'0':{at:'18:00',why:'Routine du dimanche soir'}},subjects:DEFAULT_SUBJECTS.slice(),name:'',theme:'menthe'}
 }}
 function normalize(s){const d=defaultState();s=Object.assign(d,s||{});s.settings=Object.assign(defaultState().settings,s.settings||{});
   if(Array.isArray(s.settings.subjects))s.settings.subjects=s.settings.subjects.filter(x=>x!=='Éduc. physique');
   s.items=(s.items||[]).filter(i=>i&&i.id&&i.due).map(i=>i.noRev&&i.due<today()&&!i.completed?Object.assign(i,{completed:true,completedAt:i.due}):i).map(i=>Object.assign({log:[],done:0,sessions:1,est0:i.sessions||1,notes:'',subject:'',type:'devoir'},i)).map(i=>{if(i.notes&&String(i.notes).trim()){i.title=String(i.title||'').trim()+' – '+String(i.notes).trim();i.notes=''}return i});
-  s.history=s.history||[];s.dayOverride=s.dayOverride||{};s.pin=s.pin||{};s.events=(s.events||[]).filter(e=>e&&e.id);return migrateUnits(s)}
+  s.history=s.history||[];s.dayOverride=s.dayOverride||{};s.pin=s.pin||{};s.events=(s.events||[]).filter(e=>e&&e.id);
+  s.gifts=(s.gifts||[]).filter(g=>g&&g.id);s.spends=(s.spends||[]).filter(x=>x&&x.id&&x.card);return migrateUnits(s)}
 // Ancien modèle : une séance = la durée « normale » (ex. 45 min). Nouveau : une séance = 15 min. On convertit une fois.
 function migrateUnits(s){if(s.unitMin!==BLOCK){
   const f=presetMinOf(s.settings||{})/BLOCK;const rep=Math.max(1,Math.round(f));
@@ -574,7 +610,7 @@ const LS='agenda-devoirs-v1';
 try{const r=localStorage.getItem(LS);if(r)S=normalize(JSON.parse(r))}catch(e){}
 
 let ui={view:'today',calMonth:today().slice(0,7),selDay:today(),sheet:null,form:null,confirmReset:false,newSubject:''};
-try{const hv=location.hash.slice(1);if(['today','calendar','list','settings'].includes(hv))ui.view=hv}catch(e){}
+try{const hv=location.hash.slice(1);if(['today','calendar','list','gifts','settings'].includes(hv))ui.view=hv}catch(e){}
 
 /* ---------- storage: this browser + the viewer's own space in Claude ---------- */
 let dbRef=null,saving=false,pending=false,saveTimer=null,sync='local';
@@ -813,14 +849,6 @@ function notePlanDay(P){const t=today();S.planDays=S.planDays||{};const cur=S.pl
   const next=[...new Set([...cur,...(P.plan[t]||[]).map(e=>ent(e).id)])];
   if(next.length!==cur.length){S.planDays[t]=next;Object.keys(S.planDays).forEach(k=>{if(k<addDays(t,-400))delete S.planDays[k]});commit()}}
 // Un jour passé est « raté » si un travail prévu ce jour-là n'a pas été coché à cette date
-function missedDay(d){const ids=(S.planDays||{})[d];if(!ids||!ids.length)return false;
-  return ids.some(id=>{const it=itemById(id);return it&&!(it.log||[]).includes(d)})}
-// Dernier jour passé où ce travail était prévu et non fait (travail en retard)
-function lateDay(id){const t=today();const it=itemById(id);const pd=S.planDays||{};let best=null;
-  Object.keys(pd).forEach(d=>{if(d<t&&pd[d].includes(id)&&!((it&&it.log)||[]).includes(d)&&(!best||d>best))best=d});return best}
-function streak(){const t=today();const worked=new Set();S.items.forEach(i=>(i.log||[]).forEach(d=>worked.add(d)));
-  let d=worked.has(t)?t:addDays(t,-1),n=0;
-  for(let k=0;k<400;k++){if(worked.has(d)){n++}else if(missedDay(d))break;d=addDays(d,-1)}return n}
 const CHEERS=['Bien joué.','Une de moins !','Tu gères.','Bon travail.','Ça avance bien.','Ton futur toi te dit merci.','C\'est fait, bravo.'];
 const cheer=()=>CHEERS[Math.floor(Math.random()*CHEERS.length)];
 function confetti(big){
@@ -846,7 +874,7 @@ const I={
 function renderNav(){
   const b=(v,ic,l)=>`<button class="${ui.view===v?'on':''}" onclick="go('${v}')" aria-label="${l}">${MS(ic)}<span>${l}</span></button>`;
   document.getElementById('nav').innerHTML=`<div class="in">${b('today','today',"Aujourd'hui")}${b('calendar','calendar_month','Calendrier')}
-  <button class="add" onclick="openAdd()" aria-label="Ajouter un travail">${MS('add')}</button>${b('list','checklist','Mes travaux')}${b('settings','settings','Réglages')}</div>`;
+  <button class="add" onclick="openAdd()" aria-label="Ajouter un travail">${MS('add')}</button>${b('list','checklist','Mes travaux')}${b('gifts','gift','Cadeaux')}</div>`;
 }
 function statusHtml(){
   const m={cloud:['on','Sauvegardé automatiquement'],local:['','Sauvegardé sur cet appareil'],slow:['warn','Connexion lente, sauvegarde sur cet appareil'],
@@ -902,6 +930,11 @@ const SVGI={
  close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
  edit:'<path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="M13.3 6.8l4 4"/>',
  save:'<path d="M5 4h11.2L20 7.8V20H4V5a1 1 0 0 1 1-1z"/><path d="M8 4v4.5h7V4M8 20v-5.5h8V20"/>',
+ gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+ gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 8 12 8s2.5-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+ receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>',
+ money:'<path d="M16 7.5c-.8-1.3-2.3-2-4-2-2.2 0-4 1.2-4 3.2 0 4.3 8.2 2.3 8.2 6.6 0 2-1.9 3.2-4.2 3.2-1.8 0-3.4-.8-4.2-2.1M12 3v2.5M12 18.5V21"/>',
+ chevron_left:'<path d="M14.5 6l-6 6 6 6"/>',
  speed:'<path d="M5.99 18.01A8.5 8.5 0 1 1 18.01 18.01"/><path d="M12 13l3.2-3.6"/>'
 };
 for(const k in SVGI)SVGI[k]=SVGI[k].replace('CAL','__CAL__');
@@ -923,8 +956,7 @@ function dueChip(it){const n=diff(today(),it.due);let txt,c='';
   if(n<0){txt='En retard';c='late'}else if(n===0){txt="Pour aujourd'hui";c='soon'}else if(n===1){txt='Pour demain';c='soon'}else if(n<7){txt='Pour '+JOURS[parse(it.due).getDay()]}else txt='Dans '+n+' jours';
   if(!c&&it.type==='controle'&&n<7)c='exam';return `<span class="duechip ${c}">${txt}</span>`}
 function renderTop(){const el=document.getElementById('topbar');if(!el)return;el.innerHTML='';return;
-  const titles={today:"Aujourd'hui",calendar:'Calendrier',list:'Mes travaux',settings:'Réglages'};const stk=streak();
-  el.innerHTML=`<div class="in"><div class="ttl"><span class="logo">${MS('auto_stories')}</span>${titles[ui.view]||''}</div><span class="streak" title="Jours de suite avec au moins une séance faite">${MS('local_fire_department','fill')}${stk} jour${stk>1?'s':''} de suite</span></div>`}
+}
 function viewToday(){
   const t=today(),P=computePlan(),idx=sessionIndexMap(P),sm=blockMin();
   if(!ui.homeDay||ui.homeDay<addDays(t,-((parse(t).getDay()+6)%7))||ui.homeDay>addDays(t,14))ui.homeDay=t;
@@ -933,9 +965,9 @@ function viewToday(){
   const monday=wkend?addDays(t,parse(t).getDay()===6?2:1):addDays(t,-((parse(t).getDay()+6)%7)); // le week-end, on montre les 2 semaines à venir
   const over=Object.keys(P.load).filter(d=>diff(t,d)<14&&P.load[d]>P.cap[d]).sort();
   const late=S.items.filter(i=>!i.completed&&i.due<t);
-  const todayLeft=(P.plan[t]||[]).length;const stk=streak();const mon0=addDays(t,-((parse(t).getDay()+6)%7));let weekDone=0;S.items.forEach(i=>(i.log||[]).forEach(x=>{if(x>=mon0&&x<=t)weekDone++}));const nextDue=S.items.filter(i=>!i.completed&&i.due>=t).sort((a,b)=>a.due<b.due?-1:1)[0];const nm=' Chloé';
+  const todayLeft=(P.plan[t]||[]).length;const mon0=addDays(t,-((parse(t).getDay()+6)%7));let weekDone=0;S.items.forEach(i=>(i.log||[]).forEach(x=>{if(x>=mon0&&x<=t)weekDone++}));const nextDue=S.items.filter(i=>!i.completed&&i.due>=t).sort((a,b)=>a.due<b.due?-1:1)[0];const nm=' Chloé';
   const hd=longDate(t);const exam=nextDue&&nextDue.type==='controle';
-  let html=`<div class="stack"><section class="hero2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="eyebrow">${h(hd)}</div><span class="streak" style="flex:none" title="Jours de suite avec au moins une séance faite">${MS('local_fire_department','fill')}${stk} jour${stk>1?'s':''} de suite</span></div><h1 style="white-space:nowrap;font-size:clamp(22px,6.4vw,32px)">${hello}${nm} !</h1>
+  let html=`<div class="stack"><section class="hero2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="eyebrow">${h(hd)}</div><button class="gearbtn" onclick="go('settings')" aria-label="Réglages">${MS('gear')}</button></div><h1 style="white-space:nowrap;font-size:clamp(22px,6.4vw,32px)">${hello}${nm} !</h1>
    <div class="spills">${P.over.some(o=>o.d>=t)?'<span class="sp" style="background:var(--ctl-soft);color:var(--bad)">! Surcharge de travail</span>':''}${todayLeft?'':`<span class="sp" style="flex:none">${MS('schedule')}Fini pour aujourd'hui</span>`}</div>
    </section>`;
   if(late.length)html+=`<div class="alert" style="border-left-color:var(--bad);background:var(--ctl-soft)"><b>En retard :</b> ${late.map(i=>h(i.title)).join(', ')}. Si c'est déjà remis, marque-le terminé dans « Mes travaux ».</div>`;
@@ -1058,7 +1090,7 @@ function viewList(){
 
 function viewSettings(){
   const st=S.settings;const order=[1,2,3,4,5,6,0];
-  let html=`<div class="stack"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h1>Réglages</h1><span class="sub" style="font-size:12px">Version ${APP_VERSION}</span></div></div>
+  let html=`<div class="stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px"><button class="gearbtn" onclick="go('today')" aria-label="Retour à l'accueil">${MS('chevron_left')}</button><h1>Réglages</h1></div><span class="sub" style="font-size:12px">Version ${APP_VERSION}</span></div></div>
   <div class="section"><h2>Ta couleur</h2><div class="swatches">${Object.keys(THEMES).map(k=>`<button class="sw ${st.theme===k?'on':''}" style="--s:${THEMES[k][0]}" onclick="setTheme('${k}')" aria-label="Couleur ${k}"></button>`).join('')}</div></div>
   <div class="section"><h2>Temps pour les devoirs</h2><div class="card">`;
   order.forEach(w=>{const sp=(st.stop||{})[String(w)];html+=`<div class="wkrow"><span style="font-weight:700">${JOURS[w].replace(/^./,c=>c.toUpperCase())}${sp?`<br><span class="sub" style="font-weight:600">fini à ${h(sp.at.replace(':',' h '))}</span>`:''}</span>
@@ -1099,7 +1131,7 @@ function render(){
   if(ui.auth){document.getElementById('app').innerHTML=authView();document.getElementById('nav').style.display='none';renderSheet();return}
   notePlanDay(computePlan());
   document.getElementById('nav').style.display='';
-  const v={today:viewToday,calendar:viewCalendar,list:viewList,settings:viewSettings}[ui.view]||viewToday;
+  const v={today:viewToday,calendar:viewCalendar,list:viewList,gifts:viewGifts,settings:viewSettings}[ui.view]||viewToday;
   document.getElementById('app').innerHTML=v();
   renderNav();renderTop();renderSheet();
 }
@@ -1160,6 +1192,72 @@ function pauseHtml(){const f=ui.pause;const l=pauseLeft();const over=f.started&&
   html+=`<div class="sub" style="text-align:center">💡 ${idea}</div>`;
   return html}
 
+/* ---------- cartes cadeaux ---------- */
+// Montants gardés en cents (entiers). Une carte = nom + montant de départ ; son solde = départ − ses dépenses.
+const money=c=>(c/100).toFixed(2).replace('.',',')+'\u00a0$';
+const moneyIn=c=>c?(c/100).toFixed(2).replace('.',','):'';
+function parseMoney(v){const n=parseFloat(String(v||'').replace(/[\s$\u00a0]/g,'').replace(',','.'));return n>0&&n<100000?Math.round(n*100):0}
+function giftLeft(g,skip){return g.start-S.spends.filter(x=>x.card===g.id&&x.id!==skip).reduce((a,x)=>a+x.amt,0)}
+const activeGifts=()=>S.gifts.filter(g=>giftLeft(g)>0);
+function viewGifts(){
+  const act=activeGifts();const start=act.reduce((a,g)=>a+g.start,0),left=act.reduce((a,g)=>a+giftLeft(g),0);
+  let html=`<div class="stack"><h1>Cartes cadeaux</h1>`;
+  if(!S.gifts.length)html+=`<section class="ghero"><b style="font-size:17px">Ajoute ta première carte cadeau</b><div class="sub">Indique son nom et son montant. Ensuite, note chaque dépense : l'app calcule ce qu'il te reste.</div><button class="btn full" onclick="openGift()">${MS('add')}Nouvelle carte</button></section>`;
+  else html+=`<section class="ghero"><div class="eyebrow">Il te reste au total</div><div class="gtot"><b>${money(left)}</b>${act.length?`<span>sur ${money(start)}</span>`:''}</div>
+    ${act.length?`<div class="gbar"><i style="width:${Math.round(left/start*100)}%"></i></div><div class="gsum"><span>${money(start-left)} dépensés</span><span>${act.length} carte${act.length>1?'s':''} active${act.length>1?'s':''}</span></div>`:`<div class="sub">Toutes tes cartes sont épuisées.</div>`}
+    <div class="btnrow">${act.length?`<button class="btn" onclick="openSpend()">${MS('receipt')}Ajouter une dépense</button>`:''}<button class="btn ghost" onclick="openGift()">${MS('add')}Nouvelle carte</button></div></section>`;
+  if(act.length){html+=`<div class="section"><h2 class="list-title" style="display:flex;align-items:center;gap:8px">Mes cartes <span class="cnt">${act.length}</span></h2>`;
+    act.forEach(g=>{const l=giftLeft(g),r=l/g.start;html+=`<button class="gcard" onclick="openGift('${g.id}')"><div class="gt"><div class="gn"><b>${h(g.name)}</b><span>Montant de départ : ${money(g.start)}</span></div><div class="ga"><b>${money(l)}</b><span>restants</span></div></div><div class="gprog ${r<.2?'low':''}"><i style="width:${Math.round(r*100)}%"></i></div></button>`});
+    html+=`</div>`}
+  const sp=S.spends.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0)).slice(0,15);
+  if(sp.length){html+=`<div class="section"><h2 class="list-title">Dernières dépenses</h2><div class="slist">`;
+    sp.forEach(x=>{const g=S.gifts.find(z=>z.id===x.card);html+=`<button class="srow" onclick="openSpend('${x.id}')"><div class="gn"><b>${h(x.what||'Dépense')}</b><span>${h(g?g.name:'Carte supprimée')} · ${h(longDate(x.date))}</span></div><span class="sa">−${money(x.amt)}</span></button>`});
+    html+=`</div></div>`}
+  return html+`</div>`}
+function openGift(id){const g=id&&S.gifts.find(z=>z.id===id);ui.gf=g?{id:g.id,name:g.name,amt:moneyIn(g.start),err:'',confirmDel:false}:{id:null,name:'',amt:'',err:'',confirmDel:false};ui.sheet={kind:'gift'};renderSheet();
+  if(!g)setTimeout(()=>{const e=document.getElementById('gName');if(e)e.focus()},60)}
+function giftHtml(){const f=ui.gf;const g=f.id&&S.gifts.find(z=>z.id===f.id);const spent=g?g.start-giftLeft(g):0;
+  return `<h2>${f.id?'Modifier la carte':'Nouvelle carte cadeau'}</h2>
+  <div class="fgroup"><label class="flabel" for="gName">Nom de la carte</label><div class="inbox"><input type="text" id="gName" value="${h(f.name)}" placeholder="Ex. : Librairie, Cinéma…" maxlength="40" oninput="ui.gf.name=this.value" style="padding-left:10px!important"></div></div>
+  <div class="fgroup"><label class="flabel" for="gAmt">Montant de la carte</label><div class="inbox"><span class="ib">${MS('money')}</span><input type="text" id="gAmt" inputmode="decimal" value="${h(f.amt)}" placeholder="0,00" oninput="ui.gf.amt=this.value"><span class="cur">$</span></div>
+   <div class="qamts">${[10,25,50,100].map(v=>`<button class="dpill ${parseMoney(f.amt)===v*100?'on':''}" onclick="ui.gf.amt='${v},00';ui.gf.name=document.getElementById('gName').value;renderSheet()">${v}\u00a0$</button>`).join('')}</div></div>
+  ${g&&spent?`<div class="sub">Déjà dépensé avec cette carte : ${money(spent)}.</div>`:''}
+  ${f.err?`<div class="hint warn">${h(f.err)}</div>`:''}
+  <button class="btn full" onclick="saveGift()">${f.id?'Enregistrer':'Ajouter la carte'}</button>
+  ${f.id?(f.confirmDel?`<div class="hint warn">Supprimer « ${h(g?g.name:'')} » et ses dépenses ?</div><div class="btnrow"><button class="btn ghost" onclick="ui.gf.confirmDel=false;renderSheet()">Annuler</button><button class="btn danger" onclick="delGift('${f.id}')">Supprimer</button></div>`
+    :`<button class="btn danger full" onclick="ui.gf.confirmDel=true;ui.gf.name=document.getElementById('gName').value;ui.gf.amt=document.getElementById('gAmt').value;renderSheet()">Supprimer cette carte</button>`):''}`}
+function saveGift(){const f=ui.gf;f.name=document.getElementById('gName').value.trim();f.amt=document.getElementById('gAmt').value;const c=parseMoney(f.amt);
+  if(!f.name){f.err='Écris le nom de la carte.';renderSheet();return}
+  if(!c){f.err='Écris le montant de la carte (ex. 25,00).';renderSheet();return}
+  if(f.id){const g=S.gifts.find(z=>z.id===f.id);if(g){const spent=g.start-giftLeft(g);if(c<spent){f.err='La carte a déjà servi pour '+money(spent)+' : le montant ne peut pas être plus petit.';renderSheet();return}g.name=f.name;g.start=c}}
+  else S.gifts.push({id:uid(),name:f.name,start:c,at:Date.now()});
+  commit();ui.gf=null;ui.sheet=null;render()}
+function delGift(id){S.gifts=S.gifts.filter(g=>g.id!==id);S.spends=S.spends.filter(x=>x.card!==id);commit();ui.gf=null;ui.sheet=null;render()}
+function openSpend(id){const x=id&&S.spends.find(z=>z.id===id);const act=activeGifts();
+  ui.sp=x?{id:x.id,card:x.card,amt:moneyIn(x.amt),what:x.what||'',date:x.date,err:'',confirmDel:false}:{id:null,card:act.length===1?act[0].id:(ui.lastCard&&act.some(g=>g.id===ui.lastCard)?ui.lastCard:''),amt:'',what:'',date:today(),err:'',confirmDel:false};
+  ui.sheet={kind:'spend'};renderSheet()}
+function spReadInputs(){const a=document.getElementById('sAmt'),w=document.getElementById('sWhat');if(a)ui.sp.amt=a.value;if(w)ui.sp.what=w.value}
+function spPick(id){spReadInputs();ui.sp.card=id;ui.sp.err='';renderSheet()}
+function spHintHtml(){const f=ui.sp;const g=S.gifts.find(z=>z.id===f.card);if(!g)return'';const l=giftLeft(g,f.id),c=parseMoney(f.amt);
+  if(c>l)return`<div class="hint warn">C'est plus que ce qu'il reste sur la carte ${h(g.name)} (${money(l)}).</div>`;
+  return`<div class="hint">Il restera <b style="color:var(--accent)">${money(l-c)}</b> sur la carte ${h(g.name)}.</div>`}
+function spendHtml(){const f=ui.sp;const cards=S.gifts.filter(g=>giftLeft(g,f.id)>0||g.id===f.card);
+  return `<h2>${f.id?'Modifier la dépense':'Nouvelle dépense'}</h2>
+  <div class="fgroup"><div class="flabel">Avec quelle carte ?</div><div class="gpick">${cards.map(g=>`<button class="${f.card===g.id?'on':''}" onclick="spPick('${g.id}')" aria-pressed="${f.card===g.id}"><b>${h(g.name)}</b><span>${money(giftLeft(g,f.id))}</span></button>`).join('')}</div>${cards.length>3?`<div class="sub" style="font-size:11px;font-weight:800;margin-top:-4px">Glisse pour voir tes ${cards.length} cartes</div>`:''}</div>
+  <div class="fgroup"><label class="flabel" for="sAmt">Montant dépensé</label><div class="inbox"><span class="ib">${MS('money')}</span><input type="text" id="sAmt" inputmode="decimal" value="${h(f.amt)}" placeholder="0,00" oninput="ui.sp.amt=this.value;document.getElementById('spHint').innerHTML=spHintHtml()"><span class="cur">$</span></div><div id="spHint">${spHintHtml()}</div></div>
+  <div class="fgroup"><label class="flabel" for="sWhat">Pour quoi ? <small>facultatif</small></label><div class="inbox"><input type="text" id="sWhat" value="${h(f.what)}" maxlength="60" placeholder="Ex. : un livre" oninput="ui.sp.what=this.value" style="padding-left:10px!important"></div></div>
+  ${f.err?`<div class="hint warn">${h(f.err)}</div>`:''}
+  <button class="btn full" onclick="saveSpend()">${f.id?'Enregistrer':'Enregistrer la dépense'}</button>
+  ${f.id?(f.confirmDel?`<div class="btnrow"><button class="btn ghost" onclick="ui.sp.confirmDel=false;renderSheet()">Annuler</button><button class="btn danger" onclick="delSpend('${f.id}')">Oui, supprimer</button></div>`:`<button class="btn danger full" onclick="spReadInputs();ui.sp.confirmDel=true;renderSheet()">Supprimer cette dépense</button>`):''}`}
+function saveSpend(){spReadInputs();const f=ui.sp;const g=S.gifts.find(z=>z.id===f.card);const c=parseMoney(f.amt);
+  if(!g){f.err='Choisis la carte utilisée.';renderSheet();return}
+  if(!c){f.err='Écris le montant dépensé (ex. 12,50).';renderSheet();return}
+  if(c>giftLeft(g,f.id)){f.err='Le montant dépasse ce qu\'il reste sur la carte.';renderSheet();return}
+  if(f.id){const x=S.spends.find(z=>z.id===f.id);if(x){x.card=g.id;x.amt=c;x.what=f.what.trim()}}
+  else S.spends.push({id:uid(),card:g.id,amt:c,what:f.what.trim(),date:today(),at:Date.now()});
+  ui.lastCard=g.id;commit();ui.sp=null;ui.sheet=null;render()}
+function delSpend(id){S.spends=S.spends.filter(x=>x.id!==id);commit();ui.sp=null;ui.sheet=null;render()}
+
 /* ---------- sheets ---------- */
 function renderSheet(){
   const root=document.getElementById('sheetRoot');
@@ -1171,13 +1269,15 @@ function renderSheet(){
   else if(ui.sheet.kind==='event')inner=evHtml();
   else if(ui.sheet.kind==='move')inner=moveHtml();
   else if(ui.sheet.kind==='pause')inner=pauseHtml();
+  else if(ui.sheet.kind==='gift')inner=giftHtml();
+  else if(ui.sheet.kind==='spend')inner=spendHtml();
   const closeBtn=ui.sheet.kind==='pause'?'':`<button class="sheetclose" onclick="closeSheet()" aria-label="Fermer">✕</button>`;
   const oldSheet=root.querySelector('.sheet');const keepScroll=oldSheet?oldSheet.scrollTop:0;
   root.innerHTML=`<div class="scrim" onclick="if(event.target===this&&!(ui.pause&&ui.pause.running))${'closeSheet()'}"><div class="sheetbox"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div>${closeBtn}</div></div>`;
   const newSheet=root.querySelector('.sheet');if(newSheet)newSheet.scrollTop=keepScroll;
 }
 function closeSheet(){const sc=document.querySelector('.scrim');if(sc&&!sc.classList.contains('out')){sc.classList.add('out');setTimeout(closeSheetNow,180);return}closeSheetNow()}
-function closeSheetNow(){if(ui.pause){clearInterval(pauseTick);ui.pause=null}ui.sheet=null;ui.form=null;ui.ev=null;render()}
+function closeSheetNow(){if(ui.pause){clearInterval(pauseTick);ui.pause=null}ui.sheet=null;ui.form=null;ui.ev=null;ui.gf=null;ui.sp=null;render()}
 
 function openAdd(){
   const d=addDays(today(),2);
@@ -1347,7 +1447,7 @@ function delSubject(k){S.settings.subjects.splice(k,1);commit();render()}
 function resetAll(){const st=S.settings;S=defaultState();S.settings=st;ui.confirmReset=false;commit();render()}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)closeSheet()});
-window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['today','calendar','list','settings'].includes(v)&&v!==ui.view){ui.view=v;render();pageIn()}});
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['today','calendar','list','gifts','settings'].includes(v)&&v!==ui.view){ui.view=v;render();pageIn()}});
 if(FIREBASE_CONFIG){ui.auth={step:'done'};}
 render();
 if(FIREBASE_CONFIG)initFirebase();else initDb();

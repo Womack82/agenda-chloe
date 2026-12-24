@@ -72,7 +72,7 @@ On reste connecté ensuite. La version gratuite de Firebase limite le nombre de 
 ## Récupérer les données de la version Claude
 
 Si Chloé a déjà commencé dans la version sur claude.ai :
-Réglages → Sauvegarde → **Télécharger une copie**, puis dans la nouvelle app : Réglages → Sauvegarde → **Restaurer une copie**.
+Réglages (roue en haut à droite de l'accueil) → Sauvegarde → **Télécharger une copie**, puis dans la nouvelle app : Réglages → Sauvegarde → **Restaurer une copie**.
 
 ## Mettre à jour l'app plus tard
 
