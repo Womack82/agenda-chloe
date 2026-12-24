@@ -554,7 +554,7 @@ const FIREBASE_CONFIG = {
 };
 */
 const AGENDA_ID = 'chloe'; // nom du document partagé dans Firestore
-const APP_VERSION = '3.4.0'; // à augmenter à chaque mise à jour
+const APP_VERSION = '3.4.1'; // à augmenter à chaque mise à jour
 // Une séance = 15 min : la répartition colle exactement au temps réglé pour chaque soir (doit être défini avant le chargement des données)
 const BLOCK=15;
 
@@ -690,7 +690,7 @@ async function initFirebase(){
     const base='https://www.gstatic.com/firebasejs/10.12.2/';
     await loadScript(base+'firebase-app-compat.js');await loadScript(base+'firebase-auth-compat.js');await loadScript(base+'firebase-firestore-compat.js');
     firebase.initializeApp(FIREBASE_CONFIG);
-  }catch(e){sync='error';renderStatus();return}
+  }catch(e){sync='error';ui.auth={step:'email',err:'Impossible de joindre Google. Vérifie ta connexion internet, puis touche « Réessayer ».',retry:true};render();return}
   const auth=firebase.auth();
   auth.onAuthStateChanged(u=>{
     if(!u){if(!ui.auth||ui.auth.step==='done')ui.auth={step:'email'};render();return}
@@ -737,9 +737,8 @@ async function checkNewVersion(){
     if(!r.ok)return;
     const m=(await r.text()).match(/APP_VERSION = '([0-9.]+)'/);
     if(!m||m[1]===APP_VERSION)return;
-    let seen=null;try{seen=sessionStorage.getItem('agendaReloadedTo')}catch(e){}
+    let seen=null;try{seen=sessionStorage.getItem('agendaReloadedTo');sessionStorage.setItem('agendaReloadedTo',m[1])}catch(e){return}
     if(seen===m[1])return;
-    try{sessionStorage.setItem('agendaReloadedTo',m[1])}catch(e){}
     location.replace(location.pathname+'?v='+m[1]+'-'+Date.now());
   }catch(e){}
 }
@@ -747,13 +746,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 checkNewVersion();
 function authView(){const a=ui.auth;const nm=S.settings.name;
   let body='';
-  if(a.step==='sending'||a.step==='done')return loadingView(a.step==='sending'?'Connexion en cours…':'Ouverture de ton agenda…');
+  if(a.step==='sending'||a.step==='done'){armLoadWatch();return loadingView(a.step==='sending'?'Connexion en cours…':'Ouverture de ton agenda…')}
   body=`<div class="stack">
-    ${a.err?`<div class="hint warn">${h(a.err)}</div>`:''}<button class="btn full" type="button" onclick="signInGoogle()">Se connecter avec Google</button>
+    ${a.err?`<div class="hint warn">${h(a.err)}</div>`:''}${a.retry?`<button class="btn full" type="button" onclick="location.reload()">Réessayer</button>`:`<button class="btn full" type="button" onclick="signInGoogle()">Se connecter avec Google</button>`}
     <div class="sub">Utilise l'adresse Gmail autorisée pour l'agenda. Tu restes connectée ensuite sur cet appareil.</div></div>`;
   return `<div class="stack" style="min-height:70vh;justify-content:center"><div class="hero"><h1>Agenda de devoirs${nm?' de '+h(nm):''}</h1><div class="sub">Connecte-toi pour retrouver l'agenda partagé.</div></div>${body}</div>`}
 
 /* ---------- écran de chargement ---------- */
+// Filet de sécurité : si la connexion ne répond pas après 20 s, on propose de réessayer au lieu de tourner sans fin.
+let loadWatch=null;
+function armLoadWatch(){if(loadWatch)return;loadWatch=setTimeout(()=>{loadWatch=null;if(ui.auth&&(ui.auth.step==='done'||ui.auth.step==='sending')){ui.auth={step:'email',err:'La connexion prend trop de temps. Vérifie ta connexion internet, puis touche « Réessayer ».',retry:true};render()}},20000)}
 const TIPS=['Commence par le travail le plus difficile : le reste paraîtra plus facile.','Une petite pause de 5 minutes aide à rester concentrée.','Range ton téléphone pendant tes devoirs : tu finiras plus vite.','Un contrôle dans une semaine ? Relis un peu chaque soir.','Coche chaque séance faite : ça fait du bien de voir que ça avance.','Un verre d\'eau à côté de toi, et c\'est parti !','Prépare ton sac le soir : le matin sera plus calme.','Bloquée sur un exercice ? Passe au suivant et reviens-y après.'];
 function loadingView(msg){const t=today();
   if(ui.tip==null)ui.tip=Math.floor(Math.random()*TIPS.length);
@@ -1178,7 +1180,8 @@ function render(){
   notePlanDay(computePlan());
   document.getElementById('nav').style.display='';
   const v={today:viewToday,calendar:viewCalendar,list:viewList,gifts:viewGifts,settings:viewSettings}[ui.view]||viewToday;
-  document.getElementById('app').innerHTML=v();
+  try{document.getElementById('app').innerHTML=v()}
+  catch(e){console.error(e);document.getElementById('app').innerHTML=`<div class="stack" style="min-height:60vh;justify-content:center"><div class="card stack"><b>Oups, cette page n'a pas pu s'afficher.</b><div class="sub">${h(e&&e.message||'Erreur inconnue')}</div><button class="btn full" onclick="go('today')">Revenir à l'accueil</button><button class="btn ghost full" onclick="location.reload()">Recharger l'app</button></div></div>`}
   renderNav();renderTop();renderSheet();
   if(ui.view==='gifts')giftsFx();
 }
