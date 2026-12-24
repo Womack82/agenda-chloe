@@ -554,7 +554,7 @@ const FIREBASE_CONFIG = {
 };
 */
 const AGENDA_ID = 'chloe'; // nom du document partagé dans Firestore
-const APP_VERSION = '3.4.1'; // à augmenter à chaque mise à jour
+const APP_VERSION = '3.4.2'; // à augmenter à chaque mise à jour
 // Une séance = 15 min : la répartition colle exactement au temps réglé pour chaque soir (doit être défini avant le chargement des données)
 const BLOCK=15;
 
@@ -894,6 +894,9 @@ function notePlanDay(P){const t=today();S.planDays=S.planDays||{};const cur=S.pl
   const next=[...new Set([...cur,...(P.plan[t]||[]).map(e=>ent(e).id)])];
   if(next.length!==cur.length){S.planDays[t]=next;Object.keys(S.planDays).forEach(k=>{if(k<addDays(t,-400))delete S.planDays[k]});commit()}}
 // Un jour passé est « raté » si un travail prévu ce jour-là n'a pas été coché à cette date
+// Dernier jour passé où ce travail était prévu et non fait (travail en retard)
+function lateDay(id){const t=today();const it=itemById(id);const pd=S.planDays||{};let best=null;
+  Object.keys(pd).forEach(d=>{if(d<t&&pd[d].includes(id)&&!((it&&it.log)||[]).includes(d)&&(!best||d>best))best=d});return best}
 const CHEERS=['Bien joué.','Une de moins !','Tu gères.','Bon travail.','Ça avance bien.','Ton futur toi te dit merci.','C\'est fait, bravo.'];
 const cheer=()=>CHEERS[Math.floor(Math.random()*CHEERS.length)];
 function confetti(big){
