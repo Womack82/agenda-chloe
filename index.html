@@ -305,6 +305,7 @@ h2{font-size:17px;font-weight:700;line-height:24px}
 #topbar .logo{width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
 .gearbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--accent);display:grid;place-items:center;box-shadow:var(--shadow);flex:none}
 .gearbtn .ms{font-size:22px}
+.pagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 /* cartes cadeaux */
 .ghero{background:var(--accent-soft);border-radius:22px;box-shadow:var(--shadow);padding:18px 16px 16px;display:flex;flex-direction:column;gap:10px}
 .gtot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -519,7 +520,7 @@ const FIREBASE_CONFIG = {
 };
 */
 const AGENDA_ID = 'chloe'; // nom du document partagé dans Firestore
-const APP_VERSION = '3.2.0'; // à augmenter à chaque mise à jour
+const APP_VERSION = '3.2.1'; // à augmenter à chaque mise à jour
 // Une séance = 15 min : la répartition colle exactement au temps réglé pour chaque soir (doit être défini avant le chargement des données)
 const BLOCK=15;
 
@@ -967,7 +968,7 @@ function viewToday(){
   const late=S.items.filter(i=>!i.completed&&i.due<t);
   const todayLeft=(P.plan[t]||[]).length;const mon0=addDays(t,-((parse(t).getDay()+6)%7));let weekDone=0;S.items.forEach(i=>(i.log||[]).forEach(x=>{if(x>=mon0&&x<=t)weekDone++}));const nextDue=S.items.filter(i=>!i.completed&&i.due>=t).sort((a,b)=>a.due<b.due?-1:1)[0];const nm=' Chloé';
   const hd=longDate(t);const exam=nextDue&&nextDue.type==='controle';
-  let html=`<div class="stack"><section class="hero2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="eyebrow">${h(hd)}</div><button class="gearbtn" onclick="go('settings')" aria-label="Réglages">${MS('gear')}</button></div><h1 style="white-space:nowrap;font-size:clamp(22px,6.4vw,32px)">${hello}${nm} !</h1>
+  let html=`<div class="stack"><section class="hero2"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="eyebrow">${h(hd)}</div>${gearBtn()}</div><h1 style="white-space:nowrap;font-size:clamp(22px,6.4vw,32px)">${hello}${nm} !</h1>
    <div class="spills">${P.over.some(o=>o.d>=t)?'<span class="sp" style="background:var(--ctl-soft);color:var(--bad)">! Surcharge de travail</span>':''}${todayLeft?'':`<span class="sp" style="flex:none">${MS('schedule')}Fini pour aujourd'hui</span>`}</div>
    </section>`;
   if(late.length)html+=`<div class="alert" style="border-left-color:var(--bad);background:var(--ctl-soft)"><b>En retard :</b> ${late.map(i=>h(i.title)).join(', ')}. Si c'est déjà remis, marque-le terminé dans « Mes travaux ».</div>`;
@@ -1019,7 +1020,7 @@ function viewToday(){
 function viewCalendar(){
   const t=today(),P=computePlan(),sm=blockMin();
   const [my,mm]=ui.calMonth.split('-').map(Number);const first=new Date(my,mm-1,1);const start=ds(new Date(my,mm-1,1-((first.getDay()+6)%7)));
-  let html=`<div class="stack"><div class="calhead"><button class="iconbtn" onclick="moveMonth(-1)" aria-label="Mois précédent">‹</button>
+  let html=`<div class="stack">${pageHead('Calendrier')}<div class="calhead"><button class="iconbtn" onclick="moveMonth(-1)" aria-label="Mois précédent">‹</button>
     <h1 style="font-size:22px">${MOIS[mm-1].replace(/^./,c=>c.toUpperCase())} ${my}</h1>
     <button class="iconbtn" onclick="moveMonth(1)" aria-label="Mois suivant">›</button></div>
     <div class="grid">${['lun','mar','mer','jeu','ven','sam','dim'].map(w=>`<div class="wd">${w}</div>`).join('')}`;
@@ -1075,10 +1076,13 @@ function listRow(i){
     <span class="atx"><b>${h(i.title)}</b><span>${h(i.subject||'Sans matière')} • ${TYPES[i.type].label}${stepTxt}</span>${i.completed?'':`<span class="prog"><i style="width:${pct}%"></i></span>`}</span>
     <span class="adt"><b class="${late?'late':i.type==='controle'?'exam':''}">${h(dl)}</b><span>${i.noRev?'Pas de révision':fmtMin(i.done*BLOCK)+' sur '+fmtMin(i.sessions*BLOCK)}</span></span></button>`;
 }
+// Roue des réglages (accueil, calendrier, mes travaux) ; le retour ramène à la page d'où l'on vient.
+const gearBtn=()=>`<button class="gearbtn" onclick="ui.back=ui.view;go('settings')" aria-label="Réglages">${MS('gear')}</button>`;
+const pageHead=t=>`<div class="pagehead"><h1>${t}</h1>${gearBtn()}</div>`;
 function viewList(){
   const act=S.items.filter(i=>!i.completed).sort((a,b)=>a.due<b.due?-1:1);
   const done=S.items.filter(i=>i.completed).sort((a,b)=>a.due>b.due?-1:1).slice(0,15);
-  let html=`<div class="section"><h2 class="list-title">À faire (${act.length})</h2>`;
+  let html=`${pageHead('Mes travaux')}<div class="section"><h2 class="list-title">À faire (${act.length})</h2>`;
   if(!act.length)html+=`<div class="card empty">Aucun travail en cours. Ajoute-en un avec le bouton +.</div>`;
   act.forEach(i=>html+=listRow(i));
   html+=`</div>`;
@@ -1090,7 +1094,7 @@ function viewList(){
 
 function viewSettings(){
   const st=S.settings;const order=[1,2,3,4,5,6,0];
-  let html=`<div class="stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px"><button class="gearbtn" onclick="go('today')" aria-label="Retour à l'accueil">${MS('chevron_left')}</button><h1>Réglages</h1></div><span class="sub" style="font-size:12px">Version ${APP_VERSION}</span></div></div>
+  let html=`<div class="stack"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px"><button class="gearbtn" onclick="go(ui.back||'today')" aria-label="Retour">${MS('chevron_left')}</button><h1>Réglages</h1></div><span class="sub" style="font-size:12px">Version ${APP_VERSION}</span></div></div>
   <div class="section"><h2>Ta couleur</h2><div class="swatches">${Object.keys(THEMES).map(k=>`<button class="sw ${st.theme===k?'on':''}" style="--s:${THEMES[k][0]}" onclick="setTheme('${k}')" aria-label="Couleur ${k}"></button>`).join('')}</div></div>
   <div class="section"><h2>Temps pour les devoirs</h2><div class="card">`;
   order.forEach(w=>{const sp=(st.stop||{})[String(w)];html+=`<div class="wkrow"><span style="font-weight:700">${JOURS[w].replace(/^./,c=>c.toUpperCase())}${sp?`<br><span class="sub" style="font-weight:600">fini à ${h(sp.at.replace(':',' h '))}</span>`:''}</span>
